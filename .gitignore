@@ -1,0 +1,4 @@
+.playwright-mcp/
+admin-login-check.png
+.tmp-*.cjs
+node_modules/

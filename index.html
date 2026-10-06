@@ -285,13 +285,30 @@ tailwind.config = {
       <span class="block text-[12px] uppercase tracking-[0.22em] text-tartan/70 mb-4">Launch list</span>
       <h2 class="font-semibold uppercase tracking-tight leading-[1.08] text-[clamp(1.9rem,4vw,2.9rem)] text-tartan">Be there the day it opens.</h2>
       <p class="mt-5 text-[16px] leading-relaxed text-tartan/70">
-        Leave your email and we will send one notice when the platform goes live — with early-access
-        details for pilot teams. No noise, one message.
+        Leave your name and email — and a note, if you like — and we will send one notice when the
+        platform goes live, with early-access details for pilot teams. No noise, one message.
       </p>
-      <form class="mt-9 flex flex-col sm:flex-row items-stretch justify-center gap-3" id="notify-form" novalidate="">
-        <label class="sr-only" for="notify-email">Email address</label>
-        <input class="flex-1 min-w-0 px-4 py-4 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors" id="notify-email" placeholder="your@organization.com" required="" type="email"/>
-        <button class="px-8 py-4 bg-tartan text-isabelline text-[13px] font-medium uppercase tracking-[0.14em] transition-colors hover:bg-unique" type="submit">Notify me&nbsp;→</button>
+      <form class="mt-9 text-left" id="notify-form" novalidate="">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="sr-only" for="notify-name">Name</label>
+            <input class="w-full px-4 py-4 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors" id="notify-name" maxlength="120" placeholder="Your name" required="" type="text"/>
+          </div>
+          <div>
+            <label class="sr-only" for="notify-email">Email address</label>
+            <input class="w-full px-4 py-4 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors" id="notify-email" maxlength="254" placeholder="your@organization.com" required="" type="email"/>
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="sr-only" for="notify-note">Message</label>
+          <textarea class="w-full px-4 py-4 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors resize-none" id="notify-note" maxlength="4000" placeholder="Message (optional) — what are you working on?" rows="4"></textarea>
+        </div>
+        <!-- Honeypot: hidden from humans, bots that fill it are dropped silently -->
+        <div class="hidden" aria-hidden="true">
+          <label for="notify-company">Company website</label>
+          <input autocomplete="off" id="notify-company" name="company" tabindex="-1" type="text"/>
+        </div>
+        <button class="mt-3 w-full px-8 py-4 bg-tartan text-isabelline text-[13px] font-medium uppercase tracking-[0.14em] transition-colors hover:bg-unique disabled:opacity-60 disabled:cursor-wait" id="notify-submit" type="submit">Notify me&nbsp;→</button>
       </form>
       <p class="mt-4 text-[13px] text-tartan/70" id="notify-message">One notice at launch. Nothing else.</p>
       <div class="mt-8 flex flex-wrap justify-center gap-2">
@@ -302,6 +319,14 @@ tailwind.config = {
     </div>
   </div>
 </section>
+
+<!-- ===================== SUPABASE ===================== -->
+<script src="supabase-config.js"></script>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  const cfg = window.SUPABASE_CONFIG || {};
+  window.EE_SUPABASE = (cfg.url && cfg.anonKey) ? createClient(cfg.url, cfg.anonKey) : null;
+</script>
 
 <!-- ===================== LOTTIE + COUNTDOWN LOGIC ===================== -->
 <script>
@@ -519,20 +544,70 @@ tailwind.config = {
     // setInterval(tickCountdown, 1000);
 
     const form = document.getElementById('notify-form');
-    const email = document.getElementById('notify-email');
-    const message = document.getElementById('notify-message');
-    form.addEventListener('submit', (e) => {
+    const nameInput = document.getElementById('notify-name');
+    const emailInput = document.getElementById('notify-email');
+    const noteInput = document.getElementById('notify-note');
+    const honeypot = document.getElementById('notify-company');
+    const submitBtn = document.getElementById('notify-submit');
+    const statusLine = document.getElementById('notify-message');
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function setStatus(text, tone) {
+      statusLine.textContent = text;
+      statusLine.classList.toggle('text-tartan/70', tone !== 'success' && tone !== 'error');
+      statusLine.classList.toggle('text-unique', tone === 'success');
+      statusLine.classList.toggle('text-[#9E523C]', tone === 'error');
+    }
+    function setFieldState(input, invalid) {
+      input.classList.toggle('border-[#9E523C]', invalid);
+      input.classList.toggle('border-tartan/25', !invalid);
+    }
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
-      if (!valid) {
-        email.classList.add('border-tartan');
-        email.classList.remove('border-iris');
-        message.textContent = 'Please enter a valid email address.';
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      const message = noteInput.value.trim();
+
+      let valid = name.length > 0 && name.length <= 120;
+      setFieldState(nameInput, !valid);
+      const emailValid = EMAIL_RE.test(email) && email.length <= 254;
+      setFieldState(emailInput, !emailValid);
+      if (!valid || !emailValid || message.length > 4000) {
+        setStatus('Please enter your name and a valid email address.', 'error');
         return;
       }
-      email.classList.remove('border-tartan');
-      message.textContent = 'You are on the list. We will write once — when the platform opens.';
-      form.reset();
+
+      // Honeypot filled → bot. Pretend success, store nothing.
+      if (honeypot.value) {
+        setStatus('You are on the list. We will write once — when the platform opens.', 'success');
+        form.reset();
+        return;
+      }
+
+      const originalLabel = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+      setStatus('One notice at launch. Nothing else.', 'neutral');
+
+      try {
+        const db = window.EE_SUPABASE;
+        if (!db) throw new Error('supabase-not-loaded');
+        const { error } = await db.from('contact_leads').insert({
+          name: name,
+          email: email,
+          message: message || null,
+          source: 'launch-list'
+        });
+        if (error) throw error;
+        setStatus('You are on the list. We will write once — when the platform opens.', 'success');
+        form.reset();
+      } catch (err) {
+        setStatus('Something went wrong sending your details. Please try again in a moment.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalLabel;
+      }
     });
   });
 </script>

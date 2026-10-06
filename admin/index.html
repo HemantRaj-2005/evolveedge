@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html class="scroll-smooth" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Administration — Evolve Edge Services</title>
+<link rel="icon" href="../assets/mark-dark.png"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } }
+::-webkit-scrollbar { display: none; }
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        isabelline: "#F4F2EC",
+        tartan: "#0B2F25",
+        unique: "#174B39",
+        mint: "#7BBA40",
+        iris: "#A8BC73"
+      },
+      borderRadius: { "DEFAULT": "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+      spacing: {
+        "space-xs": "0.25rem", "space-sm": "0.5rem", "space-md": "1rem", "space-lg": "1.75rem", "space-xl": "3rem",
+        margin: "1.25rem", "margin-tablet": "2.5rem", "margin-desktop": "4rem",
+        gutter: "1.5rem", "gutter-desktop": "2.5rem"
+      },
+      fontFamily: { sans: ["Geist", "ui-sans-serif", "system-ui", "sans-serif"] }
+    }
+  }
+};
+</script>
+</head>
+
+<body class="bg-isabelline font-sans text-tartan antialiased selection:bg-tartan selection:text-isabelline">
+
+<!-- ===================== HEADER ===================== -->
+<header class="sticky top-0 z-50 w-full bg-isabelline/92 backdrop-blur-md border-b border-tartan/12">
+  <div class="h-20 max-w-[1440px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between">
+    <a href="../index.html" class="flex items-center gap-3 py-1 pr-6" aria-label="Evolve Edge Services — home">
+      <img alt="Evolve Edge Services logo" class="h-8 w-auto object-contain" src="../assets/logo-h-dark.png"/>
+      <span class="hidden sm:inline text-[12px] uppercase tracking-[0.22em] text-tartan/60 border-l border-tartan/15 pl-3">Administration</span>
+    </a>
+    <div class="flex items-center gap-6" id="header-actions">
+      <span class="hidden sm:inline text-[13px] text-tartan/65" id="header-user"></span>
+      <button class="hidden px-5 py-2.5 border border-tartan text-tartan text-[13px] font-medium uppercase tracking-[0.12em] transition-colors hover:bg-tartan hover:text-isabelline" id="logout-btn" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="w-full">
+
+<!-- ===================== LOGIN ===================== -->
+<section class="w-full bg-isabelline" id="login-view">
+  <div class="max-w-[1440px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-20 md:py-28">
+    <div class="max-w-md mx-auto border border-tartan/15 bg-isabelline p-8 md:p-10">
+      <span class="block text-[12px] uppercase tracking-[0.22em] text-tartan/70 mb-4">Restricted area</span>
+      <h1 class="font-semibold uppercase tracking-tight leading-[1.08] text-[clamp(1.6rem,3vw,2.2rem)] text-tartan">Admin access</h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-tartan/70">Sign in to review and manage contact enquiries.</p>
+      <form class="mt-8 space-y-3" id="login-form" novalidate="">
+        <div>
+          <label class="sr-only" for="login-email">Email address</label>
+          <input class="w-full px-4 py-4 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors" id="login-email" placeholder="you@evolve-edge.in" required="" type="email" autocomplete="username"/>
+        </div>
+        <div>
+          <label class="sr-only" for="login-password">Password</label>
+          <input class="w-full px-4 py-4 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors" id="login-password" placeholder="Password" required="" type="password" autocomplete="current-password"/>
+        </div>
+        <button class="w-full px-8 py-4 bg-tartan text-isabelline text-[13px] font-medium uppercase tracking-[0.14em] transition-colors hover:bg-unique disabled:opacity-60 disabled:cursor-wait" id="login-submit" type="submit">Sign in&nbsp;→</button>
+      </form>
+      <p class="mt-4 text-[13px] text-tartan/70" id="login-message">Access is limited to Evolve Edge Services staff.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DASHBOARD ===================== -->
+<section class="w-full bg-isabelline hidden" id="app-view">
+  <div class="max-w-[1440px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-14 md:py-20">
+
+    <div class="flex flex-wrap items-end justify-between gap-6 mb-10">
+      <div class="max-w-2xl">
+        <span class="block text-[12px] uppercase tracking-[0.22em] text-tartan/70 mb-4">Launch list &amp; contact enquiries</span>
+        <h1 class="font-semibold uppercase tracking-tight leading-[1.08] text-[clamp(1.9rem,4vw,2.9rem)] text-tartan">Contact leads</h1>
+      </div>
+      <button class="px-5 py-3 border border-tartan text-tartan text-[13px] font-medium uppercase tracking-[0.12em] transition-colors hover:bg-tartan hover:text-isabelline disabled:opacity-60" id="export-btn" type="button">Export CSV</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="border-t border-b border-tartan/12 grid grid-cols-2 md:grid-cols-4">
+      <div class="py-6 px-3 md:border-r border-tartan/12">
+        <span class="block text-[11px] uppercase tracking-[0.22em] text-tartan/70 mb-3">Total</span>
+        <span class="block font-semibold leading-none tracking-tight text-[clamp(1.8rem,4vw,2.6rem)] text-tartan tabular-nums" id="stat-total">—</span>
+      </div>
+      <div class="py-6 px-3 md:border-r border-tartan/12">
+        <span class="block text-[11px] uppercase tracking-[0.22em] text-tartan/70 mb-3">New</span>
+        <span class="block font-semibold leading-none tracking-tight text-[clamp(1.8rem,4vw,2.6rem)] text-tartan tabular-nums" id="stat-new">—</span>
+      </div>
+      <div class="py-6 px-3 border-t md:border-t-0 border-tartan/12 md:border-r">
+        <span class="block text-[11px] uppercase tracking-[0.22em] text-tartan/70 mb-3">Contacted</span>
+        <span class="block font-semibold leading-none tracking-tight text-[clamp(1.8rem,4vw,2.6rem)] text-unique tabular-nums" id="stat-contacted">—</span>
+      </div>
+      <div class="py-6 px-3 border-t md:border-t-0 border-tartan/12">
+        <span class="block text-[11px] uppercase tracking-[0.22em] text-tartan/70 mb-3">Archived</span>
+        <span class="block font-semibold leading-none tracking-tight text-[clamp(1.8rem,4vw,2.6rem)] text-tartan/50 tabular-nums" id="stat-archived">—</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="mt-8 flex flex-col md:flex-row md:items-center gap-4 justify-between">
+      <div class="relative w-full md:max-w-sm">
+        <label class="sr-only" for="search-input">Search leads</label>
+        <input class="w-full px-4 py-3.5 bg-transparent border border-tartan/25 text-[15px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors" id="search-input" placeholder="Search name, email or message" type="search"/>
+      </div>
+      <div class="flex flex-wrap gap-2" id="status-filters">
+        <button class="px-3 py-2 border text-[11px] uppercase tracking-[0.16em] transition-colors border-tartan bg-tartan text-isabelline" data-filter="all" type="button">All</button>
+        <button class="px-3 py-2 border text-[11px] uppercase tracking-[0.16em] transition-colors border-tartan/20 text-tartan/70 hover:border-tartan/50" data-filter="new" type="button">New</button>
+        <button class="px-3 py-2 border text-[11px] uppercase tracking-[0.16em] transition-colors border-tartan/20 text-tartan/70 hover:border-tartan/50" data-filter="contacted" type="button">Contacted</button>
+        <button class="px-3 py-2 border text-[11px] uppercase tracking-[0.16em] transition-colors border-tartan/20 text-tartan/70 hover:border-tartan/50" data-filter="archived" type="button">Archived</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="mt-8 border-t border-tartan/12">
+      <div class="hidden md:grid grid-cols-12 gap-4 px-3 py-3 border-b border-tartan/12 text-[11px] uppercase tracking-[0.18em] text-tartan/60">
+        <span class="col-span-3">Lead</span>
+        <span class="col-span-4">Message</span>
+        <span class="col-span-2">Status</span>
+        <span class="col-span-2">Received</span>
+        <span class="col-span-1 text-right">Actions</span>
+      </div>
+      <div id="leads-list"></div>
+      <div id="empty-state" class="hidden px-3 py-12 text-center text-[15px] text-tartan/60">No leads match the current view.</div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <span class="text-[13px] text-tartan/60" id="list-count"></span>
+      <button class="px-5 py-3 border border-tartan/25 text-tartan text-[13px] font-medium uppercase tracking-[0.12em] transition-colors hover:border-tartan disabled:opacity-50 disabled:cursor-wait hidden" id="load-more" type="button">Load more</button>
+    </div>
+
+    <p class="mt-8 text-[13px] text-tartan/60" id="app-message"></p>
+  </div>
+</section>
+
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="w-full bg-unique text-isabelline">
+  <div class="max-w-[1440px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop pt-space-xl pb-space-lg">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <p class="text-[12px] uppercase tracking-[0.14em] text-isabelline/50">© 2026 Evolve Edge Services. All rights reserved.</p>
+      <div class="flex flex-wrap gap-6 text-[12px] uppercase tracking-[0.14em] text-isabelline/50">
+        <a class="hover:text-isabelline transition-colors" href="../index.html">Main site</a>
+        <a class="hover:text-isabelline transition-colors" href="mailto:info@evolve-edge.in">info@evolve-edge.in</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ===================== SUPABASE ===================== -->
+<script src="../supabase-config.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const cfg = window.SUPABASE_CONFIG || {};
+const client = (cfg.url && cfg.anonKey) ? createClient(cfg.url, cfg.anonKey) : null;
+
+const PAGE_SIZE = 50;
+const STATUSES = ['new', 'contacted', 'archived'];
+
+const $ = (id) => document.getElementById(id);
+const loginView = $('login-view');
+const appView = $('app-view');
+const loginForm = $('login-form');
+const loginEmail = $('login-email');
+const loginPassword = $('login-password');
+const loginSubmit = $('login-submit');
+const loginMessage = $('login-message');
+const logoutBtn = $('logout-btn');
+const headerUser = $('header-user');
+const leadsList = $('leads-list');
+const emptyState = $('empty-state');
+const listCount = $('list-count');
+const loadMoreBtn = $('load-more');
+const searchInput = $('search-input');
+const statusFilters = $('status-filters');
+const exportBtn = $('export-btn');
+const appMessage = $('app-message');
+
+let filter = 'all';
+let query = '';
+let offset = 0;
+let rows = [];
+let total = 0;
+let loading = false;
+
+const escapeHtml = (s) => String(s ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const formatDate = (iso) => {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+};
+
+function setLoginMessage(text, tone) {
+  loginMessage.textContent = text;
+  loginMessage.classList.toggle('text-tartan/70', tone !== 'error');
+  loginMessage.classList.toggle('text-[#9E523C]', tone === 'error');
+}
+function setAppMessage(text) {
+  appMessage.textContent = text || '';
+}
+
+function showLogin() {
+  appView.classList.add('hidden');
+  loginView.classList.remove('hidden');
+  logoutBtn.classList.add('hidden');
+  headerUser.textContent = '';
+}
+function showApp(user) {
+  loginView.classList.add('hidden');
+  appView.classList.remove('hidden');
+  logoutBtn.classList.remove('hidden');
+  headerUser.textContent = user?.email || '';
+}
+
+/* ----------------------------- data ----------------------------- */
+
+function buildQuery() {
+  let q = client.from('contact_leads').select('*', { count: 'exact' });
+  if (filter !== 'all') q = q.eq('status', filter);
+  if (query) {
+    const safe = query.replace(/[,%()\\]/g, ' ').trim();
+    if (safe) q = q.or(`name.ilike.%${safe}%,email.ilike.%${safe}%,message.ilike.%${safe}%`);
+  }
+  return q;
+}
+
+async function loadLeads(reset) {
+  if (loading || !client) return;
+  loading = true;
+  setAppMessage('');
+  if (reset) {
+    offset = 0;
+    rows = [];
+    loadMoreBtn.disabled = true;
+  }
+  try {
+    const { data, error, count } = await buildQuery()
+      .order('created_at', { ascending: false })
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows = reset ? data : rows.concat(data);
+    offset = rows.length;
+    total = count ?? rows.length;
+    renderLeads();
+    loadMoreBtn.classList.toggle('hidden', rows.length >= total);
+    listCount.textContent = total === 0
+      ? 'No leads yet'
+      : `Showing ${rows.length} of ${total}`;
+  } catch (err) {
+    handleDataError(err, () => loadLeads(reset));
+  } finally {
+    loading = false;
+    loadMoreBtn.disabled = false;
+  }
+}
+
+async function loadStats() {
+  if (!client) return;
+  try {
+    const counts = await Promise.all([
+      client.from('contact_leads').select('id', { count: 'exact', head: true }),
+      ...STATUSES.map((s) => client.from('contact_leads').select('id', { count: 'exact', head: true }).eq('status', s))
+    ]);
+    const failed = counts.find((c) => c.error);
+    if (failed) throw failed.error;
+    $('stat-total').textContent = counts[0].count ?? 0;
+    $('stat-new').textContent = counts[1].count ?? 0;
+    $('stat-contacted').textContent = counts[2].count ?? 0;
+    $('stat-archived').textContent = counts[3].count ?? 0;
+  } catch (err) {
+    handleDataError(err, loadStats);
+  }
+}
+
+function handleDataError(err, retry) {
+  const msg = String(err?.message || err?.error_description || '');
+  const expired = err?.code === 'PGRST301' || /jwt|token|not authorized|permission denied/i.test(msg);
+  if (expired) {
+    setLoginMessage('Your session has expired. Please sign in again.', 'error');
+    client.auth.signOut().then(() => showLogin());
+    return;
+  }
+  setAppMessage('Could not reach the database. Check your connection and try again.');
+  const old = document.getElementById('retry-btn');
+  if (old) old.remove();
+  const retryBtn = document.createElement('button');
+  retryBtn.id = 'retry-btn';
+  retryBtn.type = 'button';
+  retryBtn.className = 'ml-3 underline underline-offset-4 decoration-tartan/30 hover:decoration-tartan text-[13px]';
+  retryBtn.textContent = 'Retry';
+  retryBtn.addEventListener('click', () => { retryBtn.remove(); retry(); });
+  appMessage.appendChild(retryBtn);
+}
+
+/* ----------------------------- render ----------------------------- */
+
+const badgeClass = (status) => ({
+  'new': 'border-mint bg-mint/15 text-tartan',
+  'contacted': 'border-unique/35 bg-unique/10 text-unique',
+  'archived': 'border-tartan/20 bg-tartan/5 text-tartan/55'
+}[status] || 'border-tartan/20 text-tartan/70');
+
+const statusOptions = (status) => STATUSES.map((s) =>
+  `<option value="${s}"${s === status ? ' selected' : ''}>${s.charAt(0).toUpperCase() + s.slice(1)}</option>`
+).join('');
+
+function renderLeads() {
+  emptyState.classList.toggle('hidden', rows.length !== 0);
+  leadsList.innerHTML = rows.map((r, i) => {
+    const message = r.message || '';
+    const hasMessage = message.length > 0;
+    return `
+    <div class="border-b border-tartan/12 hover:bg-tartan/[0.03] transition-colors px-3 py-4" data-id="${r.id}">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-start">
+        <div class="md:col-span-3">
+          <p class="text-[15px] text-tartan font-medium">${escapeHtml(r.name)}</p>
+          <a class="text-[13px] text-tartan/70 underline underline-offset-4 decoration-tartan/25 hover:decoration-tartan transition-colors break-all" href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a>
+          <p class="mt-1 text-[11px] uppercase tracking-[0.16em] text-tartan/45">${escapeHtml(r.source || 'website')}</p>
+        </div>
+        <div class="md:col-span-4">
+          ${hasMessage
+            ? `<p class="text-[14px] leading-relaxed text-tartan/75 ${message.length > 160 && !r._expanded ? 'line-clamp-3' : ''}">${escapeHtml(message)}</p>
+               ${message.length > 160 ? `<button class="mt-1 text-[12px] uppercase tracking-[0.14em] text-tartan/60 hover:text-tartan transition-colors" data-action="toggle-message" data-index="${i}" type="button">${r._expanded ? 'Show less' : 'Show more'}</button>` : ''}`
+            : '<span class="text-[13px] text-tartan/40">No message</span>'}
+        </div>
+        <div class="md:col-span-2 flex md:block items-center gap-3">
+          <span class="inline-block px-2.5 py-1 border text-[11px] uppercase tracking-[0.14em] ${badgeClass(r.status)}">${escapeHtml(r.status)}</span>
+          <select class="mt-2 w-full md:w-auto appearance-none px-2 py-1.5 bg-transparent border border-tartan/20 text-[11px] uppercase tracking-[0.14em] text-tartan/70 focus:border-tartan focus:outline-none cursor-pointer" data-action="status" data-id="${r.id}" aria-label="Change status">${statusOptions(r.status)}</select>
+        </div>
+        <div class="md:col-span-2">
+          <p class="text-[13px] text-tartan/70 tabular-nums">${formatDate(r.created_at)}</p>
+          <button class="mt-1 text-[12px] uppercase tracking-[0.14em] text-tartan/60 hover:text-tartan transition-colors" data-action="toggle-note" data-id="${r.id}" type="button">${r._noteOpen ? 'Close note' : (r.admin_notes ? 'Edit note' : 'Add note')}</button>
+          ${r.admin_notes && !r._noteOpen ? `<p class="mt-1 text-[12px] text-tartan/55 italic line-clamp-2">${escapeHtml(r.admin_notes)}</p>` : ''}
+        </div>
+        <div class="md:col-span-1 md:text-right">
+          <button class="px-2.5 py-1.5 border border-tartan/20 text-[11px] uppercase tracking-[0.14em] text-tartan/60 hover:border-[#9E523C] hover:text-[#9E523C] transition-colors" data-action="delete" data-id="${r.id}" type="button">Delete</button>
+        </div>
+      </div>
+      ${r._noteOpen ? `
+      <div class="mt-4 border-t border-tartan/12 pt-4">
+        <label class="sr-only" for="note-${r.id}">Internal note</label>
+        <textarea class="w-full px-4 py-3 bg-transparent border border-tartan/25 text-[14px] text-tartan placeholder:text-tartan/55 focus:border-tartan focus:outline-none transition-colors resize-none" id="note-${r.id}" rows="2" maxlength="2000" placeholder="Internal note — visible only to the team">${escapeHtml(r.admin_notes || '')}</textarea>
+        <div class="mt-2 flex gap-3">
+          <button class="px-4 py-2 bg-tartan text-isabelline text-[11px] font-medium uppercase tracking-[0.14em] hover:bg-unique transition-colors" data-action="save-note" data-id="${r.id}" type="button">Save note</button>
+          <button class="px-4 py-2 border border-tartan/25 text-tartan text-[11px] font-medium uppercase tracking-[0.14em] hover:border-tartan transition-colors" data-action="toggle-note" data-id="${r.id}" type="button">Cancel</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ----------------------------- row actions ----------------------------- */
+
+function findRow(id) { return rows.find((r) => r.id === id); }
+
+async function updateLead(id, patch, failText) {
+  try {
+    const { error } = await client.from('contact_leads').update(patch).eq('id', id);
+    if (error) throw error;
+    const row = findRow(id);
+    if (row) Object.assign(row, patch);
+    renderLeads();
+    loadStats();
+    setAppMessage('');
+  } catch (err) {
+    handleDataError(err, () => updateLead(id, patch, failText));
+    if (!/jwt|token|permission/i.test(String(err?.message || ''))) setAppMessage(failText);
+  }
+}
+
+leadsList.addEventListener('change', async (e) => {
+  const el = e.target.closest('[data-action="status"]');
+  if (!el) return;
+  await updateLead(el.dataset.id, { status: el.value }, 'Could not update the status.');
+});
+
+leadsList.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+
+  if (action === 'toggle-message') {
+    const row = rows[Number(btn.dataset.index)];
+    if (row) { row._expanded = !row._expanded; renderLeads(); }
+    return;
+  }
+  if (action === 'toggle-note') {
+    const row = findRow(id);
+    if (row) { row._noteOpen = !row._noteOpen; renderLeads(); }
+    return;
+  }
+  if (action === 'save-note') {
+    const textarea = document.getElementById(`note-${id}`);
+    if (!textarea) return;
+    btn.disabled = true;
+    await updateLead(id, { admin_notes: textarea.value.trim() || null }, 'Could not save the note.');
+    return;
+  }
+  if (action === 'delete') {
+    const row = findRow(id);
+    if (!row) return;
+    if (!window.confirm(`Delete ${row.name} (${row.email}) permanently?`)) return;
+    btn.disabled = true;
+    try {
+      const { error } = await client.from('contact_leads').delete().eq('id', id);
+      if (error) throw error;
+      rows = rows.filter((r) => r.id !== id);
+      total = Math.max(0, total - 1);
+      renderLeads();
+      loadStats();
+      loadMoreBtn.classList.toggle('hidden', rows.length >= total);
+      listCount.textContent = total === 0 ? 'No leads yet' : `Showing ${rows.length} of ${total}`;
+      setAppMessage('Lead deleted.');
+    } catch (err) {
+      btn.disabled = false;
+      handleDataError(err, () => btn.click());
+      if (!/jwt|token|permission/i.test(String(err?.message || ''))) setAppMessage('Could not delete the lead.');
+    }
+  }
+});
+
+/* ----------------------------- controls ----------------------------- */
+
+let searchTimer = null;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    query = searchInput.value.trim();
+    loadLeads(true);
+  }, 300);
+});
+
+statusFilters.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-filter]');
+  if (!btn) return;
+  filter = btn.dataset.filter;
+  [...statusFilters.querySelectorAll('[data-filter]')].forEach((b) => {
+    const active = b === btn;
+    b.className = `px-3 py-2 border text-[11px] uppercase tracking-[0.16em] transition-colors ${active
+      ? 'border-tartan bg-tartan text-isabelline'
+      : 'border-tartan/20 text-tartan/70 hover:border-tartan/50'}`;
+  });
+  loadLeads(true);
+});
+
+loadMoreBtn.addEventListener('click', () => loadLeads(false));
+
+/* ----------------------------- CSV export ----------------------------- */
+
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+exportBtn.addEventListener('click', async () => {
+  if (exportBtn.disabled) return;
+  exportBtn.disabled = true;
+  const label = exportBtn.textContent;
+  exportBtn.textContent = 'Exporting…';
+  try {
+    const all = [];
+    let from = 0;
+    for (;;) {
+      const { data, error } = await client.from('contact_leads')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, from + 999);
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < 1000) break;
+      from += 1000;
+    }
+    const header = ['created_at', 'name', 'email', 'status', 'source', 'message', 'admin_notes'];
+    const csv = [header.join(',')].concat(
+      all.map((r) => header.map((h) => csvCell(r[h])).join(','))
+    ).join('\r\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `evolve-edge-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setAppMessage(`Exported ${all.length} lead${all.length === 1 ? '' : 's'}.`);
+  } catch (err) {
+    handleDataError(err, () => exportBtn.click());
+    if (!/jwt|token|permission/i.test(String(err?.message || ''))) setAppMessage('Export failed. Please try again.');
+  } finally {
+    exportBtn.disabled = false;
+    exportBtn.textContent = label;
+  }
+});
+
+/* ----------------------------- auth ----------------------------- */
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!client) { setLoginMessage('Configuration missing — check supabase-config.js.', 'error'); return; }
+  const email = loginEmail.value.trim();
+  const password = loginPassword.value;
+  if (!email || !password) { setLoginMessage('Enter your email and password.', 'error'); return; }
+
+  loginSubmit.disabled = true;
+  loginSubmit.textContent = 'Signing in…';
+  setLoginMessage('Access is limited to Evolve Edge Services staff.', 'neutral');
+  try {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    enterApp(data.user);
+  } catch (err) {
+    const msg = /invalid login credentials/i.test(String(err?.message || ''))
+      ? 'Email or password is incorrect.'
+      : 'Sign-in failed. Please try again.';
+    setLoginMessage(msg, 'error');
+  } finally {
+    loginSubmit.disabled = false;
+    loginSubmit.innerHTML = 'Sign in&nbsp;&rarr;';
+  }
+});
+
+logoutBtn.addEventListener('click', async () => {
+  if (client) await client.auth.signOut();
+  showLogin();
+});
+
+function enterApp(user) {
+  showApp(user);
+  rows = [];
+  query = '';
+  filter = 'all';
+  searchInput.value = '';
+  setAppMessage('');
+  loadLeads(true);
+  loadStats();
+}
+
+if (client) {
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || !session) {
+      showLogin();
+      return;
+    }
+    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      showApp(session.user);
+    }
+  });
+}
+
+(async function boot() {
+  if (!client) {
+    setLoginMessage('Configuration missing — check supabase-config.js.', 'error');
+    return;
+  }
+  const { data: { session } } = await client.auth.getSession();
+  if (session) {
+    const { data: { user } } = await client.auth.getUser();
+    if (user) enterApp(user);
+    else showLogin();
+  } else {
+    showLogin();
+  }
+})();
+</script>
+
+</body>
+</html>
